@@ -3,30 +3,48 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import ParticleField from "@/components/ParticleField";
+import CopyEmailButton from "@/components/CopyEmailButton";
+import {
+  experience,
+  focusAreas,
+  impactAreas,
+  navSections,
+  projects,
+  site,
+  socials,
+  stack,
+} from "@/lib/content";
 
 export default function Home() {
-  const [isDark, setIsDark] = useState(true);
-  const [activeSection, setActiveSection] = useState("");
+  const [isDark, setIsDark] = useState(false);
+  const [activeSection, setActiveSection] = useState("intro");
+  const [themeReady, setThemeReady] = useState(false);
   const sectionsRef = useRef<(HTMLElement | null)[]>([]);
 
   useEffect(() => {
-    document.documentElement.classList.toggle("dark", isDark);
-  }, [isDark]);
+    const stored = window.localStorage.getItem("theme");
+    const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    const nextDark = stored ? stored === "dark" : prefersDark;
+    setIsDark(nextDark);
+    setThemeReady(true);
+  }, []);
 
   useEffect(() => {
-    // Scrollspy — keeps nav dots in sync
+    if (!themeReady) return;
+    document.documentElement.classList.toggle("dark", isDark);
+    window.localStorage.setItem("theme", isDark ? "dark" : "light");
+  }, [isDark, themeReady]);
+
+  useEffect(() => {
     const scrollspy = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
           if (entry.isIntersecting) setActiveSection(entry.target.id);
         });
       },
-      { threshold: 0.3, rootMargin: "0px 0px -20% 0px" }
+      { threshold: 0.28, rootMargin: "0px 0px -22% 0px" }
     );
 
-    // Reveal — fires once per section, only when scrolling down into view.
-    // requestAnimationFrame garantiza que el browser ya pintó el estado inicial
-    // (opacity:0) antes de añadir la clase que dispara la animación.
     const reveal = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
@@ -38,13 +56,19 @@ export default function Home() {
           }
         });
       },
-      { threshold: 0.1, rootMargin: "0px 0px -6% 0px" }
+      { threshold: 0.08, rootMargin: "0px 0px -4% 0px" }
     );
+
+    // Hero should animate on first paint
+    const intro = sectionsRef.current[0];
+    if (intro) {
+      requestAnimationFrame(() => intro.classList.add("section-revealed"));
+    }
 
     sectionsRef.current.forEach((section) => {
       if (section) {
         scrollspy.observe(section);
-        reveal.observe(section);
+        if (section.id !== "intro") reveal.observe(section);
       }
     });
 
@@ -54,264 +78,432 @@ export default function Home() {
     };
   }, []);
 
-  const toggleTheme = () => setIsDark(!isDark);
+  const toggleTheme = () => setIsDark((prev) => !prev);
+  const whatsappHref = `https://wa.me/${site.phoneE164}?text=${encodeURIComponent(site.whatsappMessage)}`;
 
   return (
-    <div className="min-h-screen bg-background text-foreground relative" style={{ zIndex: 2, position: "relative" }}>
+    <div className="relative min-h-screen bg-transparent text-foreground" style={{ zIndex: 2 }}>
       <ParticleField />
 
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify({
-            "@context": "https://schema.org",
-            "@type": "Person",
-            name: "Jhon Freiman Arias",
-            url: "https://jhonarias.dev",
-            sameAs: [
-              "https://github.com/Jhonarias13",
-              "https://www.linkedin.com/in/jhon-freiman-arias-b87021125/",
-            ],
-            jobTitle: "Full-Stack Developer",
-            worksFor: {
-              "@type": "Organization",
-              name: "Pharmarket AI",
-              url: "https://pharmarket.co",
-            },
-          }),
-        }}
-      />
-
-      <nav className="fixed left-8 top-1/2 -translate-y-1/2 z-10 hidden lg:block">
-        <div className="flex flex-col gap-4">
-          {["intro", "work", "thoughts", "connect"].map((section) => (
+      <nav
+        className="fixed left-6 top-1/2 z-20 hidden -translate-y-1/2 lg:block xl:left-8"
+        aria-label="Section navigation"
+      >
+        <div className="flex flex-col gap-3">
+          {navSections.map((section) => (
             <button
-              key={section}
+              key={section.id}
+              type="button"
               onClick={() =>
                 document
-                  .getElementById(section)
+                  .getElementById(section.id)
                   ?.scrollIntoView({ behavior: "smooth" })
               }
-              className={`w-2 h-8 rounded-full transition-all duration-500 ${
-                activeSection === section
-                  ? "bg-foreground"
-                  : "bg-muted-foreground/30 hover:bg-muted-foreground/60"
+              className={`group relative flex items-center gap-3 transition-all duration-500 ${
+                activeSection === section.id ? "opacity-100" : "opacity-50 hover:opacity-90"
               }`}
-              aria-label={`Navigate to ${section}`}
-            />
+              aria-label={`Navigate to ${section.label}`}
+              aria-current={activeSection === section.id ? "true" : undefined}
+            >
+              <span
+                className={`h-7 w-1.5 rounded-full transition-all duration-500 ${
+                  activeSection === section.id
+                    ? "bg-highlight"
+                    : "bg-muted-foreground/35 group-hover:bg-muted-foreground/70"
+                }`}
+              />
+              <span className="pointer-events-none absolute left-5 translate-x-1 font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground opacity-0 transition-all duration-300 group-hover:translate-x-0 group-hover:opacity-100">
+                {section.label}
+              </span>
+            </button>
           ))}
         </div>
       </nav>
 
-      <main className="max-w-4xl mx-auto px-6 sm:px-8 lg:px-16" style={{ position: "relative", zIndex: 2 }}>
+      <main className="relative mx-auto max-w-5xl px-5 sm:px-8 lg:px-12" style={{ zIndex: 2 }}>
         {/* ── INTRO ─────────────────────────────────────────── */}
         <header
           id="intro"
-          ref={(el) => { sectionsRef.current[0] = el; }}
-          className="min-h-screen flex items-center"
+          ref={(el) => {
+            sectionsRef.current[0] = el;
+          }}
+          className="flex min-h-[100svh] items-center py-20 sm:py-24"
         >
-          <div className="grid lg:grid-cols-5 gap-12 sm:gap-16 w-full">
-            <div className="lg:col-span-3 space-y-6 sm:space-y-8">
-              <div className="space-y-3 sm:space-y-2">
-                <div
-                  className="text-sm text-muted-foreground font-mono tracking-wider reveal-el"
+          <div className="grid w-full gap-12 lg:grid-cols-12 lg:gap-10">
+            <div className="space-y-8 lg:col-span-7">
+              <div className="space-y-4">
+                <p
+                  className="reveal-el font-mono text-xs uppercase tracking-[0.22em] text-muted-foreground"
                   style={{ animationDelay: "0ms" }}
                 >
-                  PORTFOLIO / {new Date().getFullYear()}
-                </div>
+                  Portfolio / {new Date().getFullYear()}
+                </p>
 
-                <h1 className="text-5xl sm:text-6xl lg:text-7xl font-light tracking-tight">
+                <h1 className="text-[2.75rem] font-light leading-[1.05] tracking-tight sm:text-6xl lg:text-7xl">
                   <span className="inline-block overflow-hidden align-bottom">
-                    <span className="reveal-word" style={{ animationDelay: "80ms" }}>
+                    <span className="reveal-word" style={{ animationDelay: "60ms" }}>
                       Jhon
                     </span>
-                  </span>
-                  <br />
+                  </span>{" "}
                   <span className="text-muted-foreground">
                     <span className="inline-block overflow-hidden align-bottom">
-                      <span className="reveal-word" style={{ animationDelay: "180ms" }}>
+                      <span className="reveal-word" style={{ animationDelay: "140ms" }}>
                         Freiman
                       </span>
-                    </span>
-                    {" "}
+                    </span>{" "}
                     <span className="inline-block overflow-hidden align-bottom">
-                      <span className="reveal-word" style={{ animationDelay: "270ms" }}>
+                      <span className="reveal-word" style={{ animationDelay: "220ms" }}>
                         Arias
                       </span>
                     </span>
                   </span>
                 </h1>
+
+                <p
+                  className="reveal-el text-lg text-foreground/90 sm:text-xl"
+                  style={{ animationDelay: "300ms" }}
+                >
+                  {site.role}
+                  <span className="text-muted-foreground"> · {site.tagline}</span>
+                </p>
               </div>
 
-              <div className="space-y-6 max-w-md">
-                <p
-                  className="text-lg sm:text-xl text-muted-foreground leading-relaxed reveal-el"
-                  style={{ animationDelay: "380ms" }}
-                >
-                  Full-Stack Developer shaping digital solutions at the
-                  crossroads of
-                  <span className="text-foreground"> technology</span>,
-                  <span className="text-foreground"> product</span>, and
-                  <span className="text-foreground"> user needs</span>.
-                </p>
+              <p
+                className="reveal-el max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg"
+                style={{ animationDelay: "380ms" }}
+              >
+                {site.valueProp}
+              </p>
 
-                <div
-                  className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 text-sm text-muted-foreground reveal-el"
-                  style={{ animationDelay: "480ms" }}
-                >
-                  <div className="flex items-center gap-2">
-                    <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse" />
-                    Available for work
-                  </div>
-                  <div>Sabaneta, Antioquia, Colombia</div>
+              <div
+                className="reveal-el flex flex-col gap-4 sm:flex-row sm:items-center"
+                style={{ animationDelay: "460ms" }}
+              >
+                <div className="flex flex-wrap items-center gap-3">
+                  <CopyEmailButton />
+                  <Link
+                    href={socials[0].url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center justify-center rounded-full border border-hairline bg-card/70 px-5 py-2.5 text-sm transition-colors duration-300 hover:border-highlight/40 hover:text-highlight"
+                  >
+                    View GitHub
+                  </Link>
+                  <Link
+                    href={`mailto:${site.email}`}
+                    className="inline-flex items-center justify-center rounded-full px-2 py-2.5 text-sm text-muted-foreground transition-colors duration-300 hover:text-foreground"
+                  >
+                    Or email me
+                  </Link>
                 </div>
+              </div>
+
+              <div
+                className="reveal-el flex flex-col gap-2 text-sm text-muted-foreground sm:flex-row sm:items-center sm:gap-5"
+                style={{ animationDelay: "540ms" }}
+              >
+                <div className="flex items-center gap-2">
+                  <span className="availability-dot inline-block h-2 w-2 rounded-full bg-emerald-500/90" />
+                  {site.availability}
+                </div>
+                <div className="font-mono text-xs tracking-wide">{site.location}</div>
               </div>
             </div>
 
-            <div className="lg:col-span-2 flex flex-col justify-end space-y-6 sm:space-y-8 mt-8 lg:mt-0">
+            <aside className="flex flex-col justify-end gap-6 lg:col-span-5">
               <div
-                className="space-y-4 reveal-el"
-                style={{ animationDelay: "300ms" }}
+                className="reveal-el surface-card rounded-2xl p-5 sm:p-6"
+                style={{ animationDelay: "280ms" }}
               >
-                <div className="text-sm text-muted-foreground font-mono">
-                  CURRENTLY
+                <div className="mb-4 font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
+                  Currently
                 </div>
-                <div className="space-y-2">
-                  <div className="text-foreground">Software Engineer</div>
+                <div className="space-y-1.5">
+                  <div className="text-lg text-foreground">CTO</div>
                   <a
                     href="https://pharmarket.co"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-muted-foreground hover:underline hover:text-foreground transition-colors duration-200"
+                    className="link-underline text-muted-foreground transition-colors hover:text-foreground"
                   >
-                    @ Pharmarket AI
+                    @ Pharmarket AI S.A.S.
                   </a>
-                  <div className="text-xs text-muted-foreground">
-                    2021 — Present
+                  <div className="pt-1 font-mono text-xs text-muted-foreground">
+                    2021 — Present · previously Software Engineer
                   </div>
                 </div>
               </div>
 
               <div
-                className="space-y-4 reveal-el"
-                style={{ animationDelay: "420ms" }}
+                className="reveal-el space-y-3"
+                style={{ animationDelay: "400ms" }}
               >
-                <div className="text-sm text-muted-foreground font-mono">
-                  FOCUS
+                <div className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
+                  Snapshot
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  {["Web Solutions", "AI Solutions", "Automations", "AI Agents"].map(
-                    (skill, i) => (
-                      <span
-                        key={skill}
-                        className="px-3 py-1 text-xs border border-border rounded-full hover:border-muted-foreground/50 transition-colors duration-300 reveal-el"
-                        style={{ animationDelay: `${480 + i * 60}ms` }}
-                      >
-                        {skill}
-                      </span>
-                    )
-                  )}
+                  {focusAreas.map((item, i) => (
+                    <span
+                      key={item}
+                      className="reveal-el rounded-full border border-hairline bg-card/60 px-3 py-1.5 text-xs text-muted-foreground transition-colors duration-300 hover:border-highlight/35 hover:text-foreground"
+                      style={{ animationDelay: `${460 + i * 50}ms` }}
+                    >
+                      {item}
+                    </span>
+                  ))}
                 </div>
               </div>
-            </div>
+            </aside>
           </div>
         </header>
 
-        {/* ── WORK ──────────────────────────────────────────── */}
+        {/* ── EXPERIENCE ────────────────────────────────────── */}
         <section
-          id="work"
-          ref={(el) => { sectionsRef.current[1] = el; }}
-          className="min-h-screen py-20 sm:py-32"
+          id="experience"
+          ref={(el) => {
+            sectionsRef.current[1] = el;
+          }}
+          className="border-t border-hairline py-20 sm:py-28"
         >
           <div className="space-y-12 sm:space-y-16">
-            <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
-              <h2 className="text-3xl sm:text-4xl font-light">
-                <span className="inline-block overflow-hidden align-bottom">
-                  <span className="reveal-word" style={{ animationDelay: "0ms" }}>
-                    Selected
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+              <div className="space-y-3">
+                <p className="reveal-el font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
+                  Experience
+                </p>
+                <h2 className="text-3xl font-light tracking-tight sm:text-4xl">
+                  <span className="inline-block overflow-hidden align-bottom">
+                    <span className="reveal-word">Selected</span>
+                  </span>{" "}
+                  <span className="inline-block overflow-hidden align-bottom">
+                    <span className="reveal-word" style={{ animationDelay: "80ms" }}>
+                      path
+                    </span>
                   </span>
-                </span>
-                {" "}
-                <span className="inline-block overflow-hidden align-bottom">
-                  <span className="reveal-word" style={{ animationDelay: "100ms" }}>
-                    Work
-                  </span>
-                </span>
-              </h2>
+                </h2>
+              </div>
               <div
-                className="text-sm text-muted-foreground font-mono reveal-el"
-                style={{ animationDelay: "180ms" }}
+                className="reveal-el font-mono text-xs text-muted-foreground"
+                style={{ animationDelay: "120ms" }}
               >
-                2021 — 2025
+                2021 — 2026
               </div>
             </div>
 
-            <div className="space-y-8 sm:space-y-12">
-              {[
-                {
-                  year: "2025",
-                  role: "Engineer — Advanced AI Integrations",
-                  company: "Freelance / R&D",
-                  description:
-                    "Developed call agents with ElevenLabs, multimodal agentic applications, and advanced RAG systems for production use.",
-                  tech: ["ElevenLabs", "Multimodal AI", "RAG", "Agents"],
-                },
-                {
-                  year: "2024",
-                  role: "Automation & Backend Engineer",
-                  company: "Freelance",
-                  description:
-                    "Built workflow automations with n8n and backends in Python FastAPI, streamlining data and service orchestration.",
-                  tech: ["n8n", "Python", "FastAPI"],
-                },
-                {
-                  year: "2023",
-                  role: "Web & Bot Developer",
-                  company: "Freelance",
-                  description:
-                    "Created web pages and bots leveraging Next.js, TypeScript, and Node.js for diverse clients.",
-                  tech: ["Next.js", "TypeScript", "Node.js"],
-                },
-                {
-                  year: "2021 — Present",
-                  role: "Software Engineer",
-                  company: "Pharmarket AI SAS",
-                  description:
-                    "Contributed across full stack, leading product features for pharmaceutical workflows, integrating AI, and supporting scalable architectures.",
-                  tech: ["React", "Next.js", "Node.js", "MongoDB", "AWS"],
-                },
-              ].map((job, index) => (
-                <div
-                  key={index}
-                  className="group grid lg:grid-cols-12 gap-4 sm:gap-8 py-6 sm:py-8 border-b border-border/50 hover:border-border transition-colors duration-500 reveal-el"
-                  style={{ animationDelay: `${260 + index * 110}ms` }}
+            <div className="space-y-0">
+              {experience.map((job, index) => (
+                <article
+                  key={`${job.period}-${job.role}`}
+                  className="group reveal-el grid gap-4 border-b border-hairline py-7 transition-colors duration-500 last:border-b-0 sm:gap-6 sm:py-9 lg:grid-cols-12"
+                  style={{ animationDelay: `${160 + index * 90}ms` }}
                 >
-                  <div className="lg:col-span-2">
-                    <div className="text-xl sm:text-2xl font-light text-muted-foreground group-hover:text-foreground transition-colors duration-500">
-                      {job.year}
-                    </div>
+                  <div className="lg:col-span-3">
+                    <time className="font-mono text-sm text-muted-foreground transition-colors duration-500 group-hover:text-highlight">
+                      {job.period}
+                    </time>
                   </div>
-                  <div className="lg:col-span-6 space-y-3">
+                  <div className="space-y-3 lg:col-span-5">
                     <div>
-                      <h3 className="text-lg sm:text-xl font-medium">{job.role}</h3>
-                      <div className="text-muted-foreground">{job.company}</div>
+                      <h3 className="text-lg font-medium tracking-tight sm:text-xl">
+                        {job.role}
+                      </h3>
+                      {job.companyUrl ? (
+                        <a
+                          href={job.companyUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="link-underline text-muted-foreground"
+                        >
+                          {job.company}
+                        </a>
+                      ) : (
+                        <div className="text-muted-foreground">{job.company}</div>
+                      )}
                     </div>
-                    <p className="text-muted-foreground leading-relaxed max-w-lg">
+                    <p className="max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-[15px]">
                       {job.description}
                     </p>
                   </div>
-                  <div className="lg:col-span-4 flex flex-wrap gap-2 lg:justify-end mt-2 lg:mt-0">
+                  <div className="flex flex-wrap content-start gap-2 lg:col-span-4 lg:justify-end">
                     {job.tech.map((tech) => (
                       <span
                         key={tech}
-                        className="px-2 py-1 text-xs text-muted-foreground rounded group-hover:border-muted-foreground/50 transition-colors duration-500"
+                        className="rounded-md border border-transparent px-2 py-1 font-mono text-[11px] text-muted-foreground transition-colors duration-500 group-hover:border-hairline"
                       >
                         {tech}
                       </span>
                     ))}
                   </div>
-                </div>
+                </article>
               ))}
+            </div>
+          </div>
+        </section>
+
+        {/* ── PROJECTS ──────────────────────────────────────── */}
+        <section
+          id="projects"
+          ref={(el) => {
+            sectionsRef.current[2] = el;
+          }}
+          className="border-t border-hairline py-20 sm:py-28"
+        >
+          <div className="space-y-10 sm:space-y-14">
+            <div className="space-y-3">
+              <p className="reveal-el font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
+                Open source
+              </p>
+              <h2 className="text-3xl font-light tracking-tight sm:text-4xl">
+                <span className="inline-block overflow-hidden align-bottom">
+                  <span className="reveal-word">Selected</span>
+                </span>{" "}
+                <span className="inline-block overflow-hidden align-bottom">
+                  <span className="reveal-word" style={{ animationDelay: "80ms" }}>
+                    projects
+                  </span>
+                </span>
+              </h2>
+              <p
+                className="reveal-el max-w-2xl text-muted-foreground"
+                style={{ animationDelay: "120ms" }}
+              >
+                Public side projects and experiments — real repos, no vanity metrics.
+              </p>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              {projects.map((project, i) => (
+                <a
+                  key={project.name}
+                  href={project.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="surface-card reveal-el group block rounded-2xl p-5 sm:p-6"
+                  style={{ animationDelay: `${160 + i * 80}ms` }}
+                >
+                  <div className="mb-4 flex items-start justify-between gap-3">
+                    <h3 className="text-lg font-medium tracking-tight">{project.name}</h3>
+                    <span
+                      aria-hidden
+                      className="text-muted-foreground transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-highlight"
+                    >
+                      ↗
+                    </span>
+                  </div>
+                  <p className="mb-5 text-sm leading-relaxed text-muted-foreground">
+                    {project.description}
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {project.stack.map((item) => (
+                      <span
+                        key={item}
+                        className="font-mono text-[11px] text-muted-foreground"
+                      >
+                        {item}
+                      </span>
+                    ))}
+                  </div>
+                </a>
+              ))}
+            </div>
+
+            <p
+              className="reveal-el text-sm text-muted-foreground"
+              style={{ animationDelay: "480ms" }}
+            >
+              Also keeps a personal{" "}
+              <a
+                href="https://github.com/Jhonarias13/nvim-lua"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="link-underline text-foreground/80"
+              >
+                Neovim config
+              </a>{" "}
+              — small craft notes for everyday building.
+            </p>
+          </div>
+        </section>
+
+        {/* ── CRAFT ─────────────────────────────────────────── */}
+        <section
+          id="craft"
+          ref={(el) => {
+            sectionsRef.current[3] = el;
+          }}
+          className="border-t border-hairline py-20 sm:py-28"
+        >
+          <div className="grid gap-12 lg:grid-cols-12 lg:gap-10">
+            <div className="space-y-4 lg:col-span-4">
+              <p className="reveal-el font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
+                Capabilities
+              </p>
+              <h2 className="text-3xl font-light tracking-tight sm:text-4xl">
+                <span className="inline-block overflow-hidden align-bottom">
+                  <span className="reveal-word">Stack</span>
+                </span>{" "}
+                <span className="inline-block overflow-hidden align-bottom">
+                  <span className="reveal-word" style={{ animationDelay: "80ms" }}>
+                    & impact
+                  </span>
+                </span>
+              </h2>
+              <p
+                className="reveal-el text-muted-foreground"
+                style={{ animationDelay: "120ms" }}
+              >
+                Bridges business needs, UX, and engineering execution — with a
+                product-owner lens when the work calls for it.
+              </p>
+            </div>
+
+            <div className="space-y-10 lg:col-span-8">
+              <div className="grid gap-6 sm:grid-cols-2">
+                {Object.entries(stack).map(([group, items], i) => (
+                  <div
+                    key={group}
+                    className="reveal-el space-y-3"
+                    style={{ animationDelay: `${160 + i * 70}ms` }}
+                  >
+                    <h3 className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
+                      {group}
+                    </h3>
+                    <ul className="flex flex-wrap gap-2">
+                      {items.map((item) => (
+                        <li
+                          key={item}
+                          className="rounded-md border border-hairline bg-card/50 px-2.5 py-1 text-xs text-foreground/80"
+                        >
+                          {item}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+
+              <div
+                className="reveal-el space-y-4 border-t border-hairline pt-8"
+                style={{ animationDelay: "520ms" }}
+              >
+                <h3 className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
+                  Impact areas
+                </h3>
+                <ul className="grid gap-3 sm:grid-cols-2">
+                  {impactAreas.map((area) => (
+                    <li
+                      key={area}
+                      className="flex gap-3 text-sm leading-relaxed text-muted-foreground"
+                    >
+                      <span
+                        aria-hidden
+                        className="mt-2 h-1 w-1 shrink-0 rounded-full bg-highlight"
+                      />
+                      {area}
+                    </li>
+                  ))}
+                </ul>
+              </div>
             </div>
           </div>
         </section>
@@ -319,125 +511,94 @@ export default function Home() {
         {/* ── CONNECT ───────────────────────────────────────── */}
         <section
           id="connect"
-          ref={(el) => { sectionsRef.current[3] = el; }}
-          className="py-20 sm:py-32"
+          ref={(el) => {
+            sectionsRef.current[4] = el;
+          }}
+          className="border-t border-hairline py-20 sm:py-28"
         >
-          <div className="grid lg:grid-cols-2 gap-12 sm:gap-16">
+          <div className="grid gap-12 lg:grid-cols-2 lg:gap-16">
             <div className="space-y-6 sm:space-y-8">
-              <h2 className="text-3xl sm:text-4xl font-light">
-                <span className="inline-block overflow-hidden align-bottom">
-                  <span className="reveal-word" style={{ animationDelay: "0ms" }}>
-                    Let&apos;s
-                  </span>
-                </span>
-                {" "}
-                <span className="inline-block overflow-hidden align-bottom">
-                  <span className="reveal-word" style={{ animationDelay: "100ms" }}>
-                    Connect
-                  </span>
-                </span>
-              </h2>
-
-              <div className="space-y-6">
-                <p
-                  className="text-lg sm:text-xl text-muted-foreground leading-relaxed reveal-el"
-                  style={{ animationDelay: "180ms" }}
-                >
-                  Always interested in new opportunities, collaborations, and
-                  conversations about technology and design.
+              <div className="space-y-3">
+                <p className="reveal-el font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
+                  Contact
                 </p>
+                <h2 className="text-3xl font-light tracking-tight sm:text-4xl">
+                  <span className="inline-block overflow-hidden align-bottom">
+                    <span className="reveal-word">Let&apos;s</span>
+                  </span>{" "}
+                  <span className="inline-block overflow-hidden align-bottom">
+                    <span className="reveal-word" style={{ animationDelay: "80ms" }}>
+                      connect
+                    </span>
+                  </span>
+                </h2>
+              </div>
 
-                <div className="space-y-4">
-                  <Link
-                    href="mailto:jhonarias1322@gmail.com"
-                    className="group flex items-center gap-3 text-foreground hover:text-muted-foreground transition-colors duration-300 reveal-el"
-                    style={{ animationDelay: "260ms" }}
+              <p
+                className="reveal-el max-w-md text-lg leading-relaxed text-muted-foreground"
+                style={{ animationDelay: "140ms" }}
+              >
+                Open to thoughtful collaborations around AI systems, product
+                platforms, and automation — especially where engineering and
+                business outcomes meet.
+              </p>
+
+              <div className="space-y-3">
+                <Link
+                  href={`mailto:${site.email}`}
+                  className="group reveal-el flex items-center gap-3 text-foreground"
+                  style={{ animationDelay: "220ms" }}
+                >
+                  <span className="link-underline text-base sm:text-lg">{site.email}</span>
+                  <span
+                    aria-hidden
+                    className="text-muted-foreground transition-transform duration-300 group-hover:translate-x-1"
                   >
-                    <span className="text-base sm:text-lg">
-                      jhonarias1322@gmail.com
-                    </span>
-                    <svg
-                      className="w-5 h-5 transform group-hover:translate-x-1 transition-transform duration-300"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M17 8l4 4m0 0l-4 4m4-4H3"
-                      />
-                    </svg>
-                  </Link>
-                  <Link
-                    href="https://wa.me/573002419602?text=Hello, I saw your portfolio and I'm interested in working with you"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="group flex items-center gap-3 text-foreground hover:text-green-600 transition-colors duration-300 reveal-el"
-                    style={{ animationDelay: "340ms" }}
+                    →
+                  </span>
+                </Link>
+                <Link
+                  href={whatsappHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group reveal-el flex items-center gap-3 text-foreground"
+                  style={{ animationDelay: "300ms" }}
+                >
+                  <span className="link-underline text-base sm:text-lg">
+                    Let&apos;s talk: {site.phoneDisplay}
+                  </span>
+                  <span
+                    aria-hidden
+                    className="text-muted-foreground transition-transform duration-300 group-hover:translate-x-1"
                   >
-                    <span className="text-base sm:text-lg">
-                      Let&apos;s talk: +57 300 241 9602
-                    </span>
-                    <svg
-                      className="w-5 h-5 transform group-hover:translate-x-1 transition-transform duration-300"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M17 8l4 4m0 0l-4 4m4-4H3"
-                      />
-                    </svg>
-                  </Link>
-                </div>
+                    →
+                  </span>
+                </Link>
               </div>
             </div>
 
-            <div className="space-y-6 sm:space-y-8">
+            <div className="space-y-5">
               <div
-                className="text-sm text-muted-foreground font-mono reveal-el"
-                style={{ animationDelay: "120ms" }}
+                className="reveal-el font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground"
+                style={{ animationDelay: "100ms" }}
               >
-                ELSEWHERE
+                Elsewhere
               </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {[
-                  {
-                    name: "GitHub",
-                    handle: "@jhonfreimanarias",
-                    url: "https://github.com/Jhonarias13",
-                  },
-                  { name: "v0.dev", handle: "@jhonfreimanarias", url: "#" },
-                  {
-                    name: "HubSpot Community",
-                    handle: "@jhonfreimanarias",
-                    url: "#",
-                  },
-                  {
-                    name: "LinkedIn",
-                    handle: "Jhon Freiman Arias",
-                    url: "https://www.linkedin.com/in/jhon-freiman-arias-b87021125/",
-                  },
-                ].map((social, i) => (
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {socials.map((social, i) => (
                   <Link
                     key={social.name}
                     href={social.url}
-                    className="group p-4 border border-border rounded-lg hover:border-muted-foreground/50 transition-all duration-300 hover:shadow-sm reveal-el"
-                    style={{ animationDelay: `${200 + i * 80}ms` }}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="surface-card reveal-el group rounded-xl p-4"
+                    style={{ animationDelay: `${180 + i * 70}ms` }}
                   >
-                    <div className="space-y-2">
-                      <div className="text-foreground group-hover:text-muted-foreground transition-colors duration-300">
-                        {social.name}
-                      </div>
-                      <div className="text-sm text-muted-foreground">
-                        {social.handle}
-                      </div>
+                    <div className="text-foreground transition-colors duration-300 group-hover:text-highlight">
+                      {social.name}
+                    </div>
+                    <div className="mt-1 font-mono text-xs text-muted-foreground">
+                      {social.handle}
                     </div>
                   </Link>
                 ))}
@@ -446,64 +607,57 @@ export default function Home() {
           </div>
         </section>
 
-        <footer className="py-12 sm:py-16 border-t border-border">
-          <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6 sm:gap-8">
-            <div className="space-y-2">
+        <footer className="border-t border-hairline py-10 sm:py-14">
+          <div className="flex flex-col items-start justify-between gap-6 sm:flex-row sm:items-center">
+            <div className="space-y-1">
               <div className="text-sm text-muted-foreground">
-                © {new Date().getFullYear()} Jhon Freiman Arias. All rights reserved.
+                © {new Date().getFullYear()} {site.name}
+              </div>
+              <div className="font-mono text-[11px] text-muted-foreground/80">
+                Built with care in Colombia
               </div>
             </div>
 
-            <div className="flex items-center gap-4">
-              <button
-                onClick={toggleTheme}
-                className="group p-3 rounded-lg border border-border hover:border-muted-foreground/50 transition-all duration-300"
-                aria-label="Toggle theme"
-              >
-                {isDark ? (
-                  <svg
-                    className="w-4 h-4 text-muted-foreground group-hover:text-foreground transition-colors duration-300"
-                    fill="currentColor"
-                    viewBox="0 0 20 20"
-                  >
-                    <path
-                      fillRule="evenodd"
-                      d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.465 5.05l-.708-.707a1 1 0 00-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 000 2h1z"
-                      clipRule="evenodd"
-                    />
-                  </svg>
-                ) : (
-                  <svg
-                    className="w-4 h-4 text-muted-foreground group-hover:text-foreground transition-colors duration-300"
-                    fill="currentColor"
-                    viewBox="0 0 20 20"
-                  >
-                    <path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z" />
-                  </svg>
-                )}
-              </button>
-
-              <button className="group p-3 rounded-lg border border-border hover:border-muted-foreground/50 transition-all duration-300">
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="group inline-flex items-center gap-2 rounded-full border border-hairline px-4 py-2.5 text-sm text-muted-foreground transition-colors duration-300 hover:border-highlight/40 hover:text-foreground"
+              aria-label={isDark ? "Switch to light theme" : "Switch to dark theme"}
+            >
+              {isDark ? (
                 <svg
-                  className="w-4 h-4 text-muted-foreground group-hover:text-foreground transition-colors duration-300"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
+                  className="h-4 w-4"
+                  fill="currentColor"
+                  viewBox="0 0 20 20"
+                  aria-hidden
                 >
                   <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"
+                    fillRule="evenodd"
+                    d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.465 5.05l-.708-.707a1 1 0 00-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 000 2h1z"
+                    clipRule="evenodd"
                   />
                 </svg>
-              </button>
-            </div>
+              ) : (
+                <svg
+                  className="h-4 w-4"
+                  fill="currentColor"
+                  viewBox="0 0 20 20"
+                  aria-hidden
+                >
+                  <path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z" />
+                </svg>
+              )}
+              <span>{isDark ? "Light" : "Dark"}</span>
+            </button>
           </div>
         </footer>
       </main>
 
-      <div className="fixed bottom-0 left-0 right-0 h-24 bg-gradient-to-t from-background via-background/80 to-transparent pointer-events-none" style={{ zIndex: 3 }} />
+      <div
+        className="pointer-events-none fixed bottom-0 left-0 right-0 h-20 bg-gradient-to-t from-background via-background/70 to-transparent"
+        style={{ zIndex: 3 }}
+        aria-hidden
+      />
     </div>
   );
 }

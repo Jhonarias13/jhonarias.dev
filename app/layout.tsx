@@ -1,42 +1,46 @@
 import type React from "react"
 import type { Metadata } from "next"
 import { GeistSans } from "geist/font/sans"
+import { GeistMono } from "geist/font/mono"
+import { site, socials } from "@/lib/content"
 import "./globals.css"
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://jhonarias.dev"),
+  metadataBase: new URL(site.url),
   title: {
-    default: "Jhon Freiman Arias - Full-Stack Developer",
-    template: "%s | Jhon Freiman Arias",
+    default: site.title,
+    template: `%s | ${site.name}`,
   },
-  description:
-    "Full-Stack Developer shaping digital solutions at the crossroads of technology, product, and user needs.",
+  description: site.description,
+  keywords: [
+    "Jhon Freiman Arias",
+    "CTO",
+    "Full-Stack Engineer",
+    "AI Automation",
+    "MCP",
+    "RAG",
+    "Next.js",
+    "Pharmarket AI",
+    "Colombia",
+  ],
+  authors: [{ name: site.name, url: site.url }],
+  creator: site.name,
   alternates: {
     canonical: "/",
   },
   openGraph: {
     type: "website",
-    url: "https://jhonarias.dev/",
-    title: "Jhon Freiman Arias - Full-Stack Developer",
-    description:
-      "Full-Stack Developer shaping digital solutions at the crossroads of technology, product, and user needs.",
+    url: site.url,
+    title: site.title,
+    description: site.description,
     siteName: "jhonarias.dev",
-    images: [
-      {
-        url: "/vercel.svg",
-        width: 1200,
-        height: 630,
-        alt: "Jhon Freiman Arias",
-      },
-    ],
     locale: "en_US",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Jhon Freiman Arias - Full-Stack Developer",
-    description:
-      "Full-Stack Developer shaping digital solutions at the crossroads of technology, product, and user needs.",
-    images: ["/vercel.svg"],
+    title: site.title,
+    description: site.description,
+    creator: "@SoyJhonF",
   },
   robots: {
     index: true,
@@ -49,10 +53,28 @@ export const metadata: Metadata = {
       "max-video-preview": -1,
     },
   },
-  icons: {
-    icon: "/favicon.ico",
+}
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "Person",
+  name: site.name,
+  url: site.url,
+  jobTitle: site.role,
+  description: site.valueProp,
+  email: site.email,
+  address: {
+    "@type": "PostalAddress",
+    addressLocality: "Sabaneta",
+    addressRegion: "Antioquia",
+    addressCountry: "CO",
   },
-  generator: "v0.app",
+  sameAs: socials.map((s) => s.url),
+  worksFor: {
+    "@type": "Organization",
+    name: "Pharmarket AI",
+    url: "https://pharmarket.co",
+  },
 }
 
 export default function RootLayout({
@@ -61,8 +83,21 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="en" className={`${GeistSans.variable}`}>
-      <body className="font-sans antialiased">{children}</body>
+    <html
+      lang="en"
+      className={`${GeistSans.variable} ${GeistMono.variable}`}
+      suppressHydrationWarning
+    >
+      <body className="font-sans antialiased">
+        <noscript>
+          <style>{`.reveal-el{opacity:1!important}.reveal-word{transform:none!important}`}</style>
+        </noscript>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        />
+        {children}
+      </body>
     </html>
   )
 }
