@@ -9,6 +9,11 @@ interface Particle {
   r: number;
 }
 
+/**
+ * Decorative pointer spotlight. Mouse-only on purpose:
+ * never attach non-passive touch listeners or call preventDefault —
+ * that blocks native mobile scroll (iOS Safari / Android Chrome).
+ */
 export default function ParticleField() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -35,6 +40,10 @@ export default function ParticleField() {
     const REPULSION = 48;
     const CELL_W = 34;
     const CELL_H = 42;
+
+    // Fine pointer (mouse/trackpad) only — skip touch so scrolling stays native
+    const finePointer = window.matchMedia("(pointer: fine)");
+    const canTrackPointer = () => finePointer.matches;
 
     function updateColor() {
       particleColor = document.documentElement.classList.contains("dark")
@@ -136,22 +145,25 @@ export default function ParticleField() {
       pointer.active = true;
     }
 
-    const onMouseMove = (e: MouseEvent) => setPointer(e.clientX, e.clientY);
-    const onMouseLeave = () => { pointer.active = false; };
-    const onTouchStart = (e: TouchEvent) => { e.preventDefault(); setPointer(e.touches[0].clientX, e.touches[0].clientY); };
-    const onTouchMove = (e: TouchEvent) => { e.preventDefault(); setPointer(e.touches[0].clientX, e.touches[0].clientY); };
-    const onTouchEnd = () => { pointer.active = false; };
+    const onMouseMove = (e: MouseEvent) => {
+      if (!canTrackPointer()) return;
+      setPointer(e.clientX, e.clientY);
+    };
+    const onMouseLeave = () => {
+      pointer.active = false;
+    };
     const onResize = () => init();
+    const onPointerChange = () => {
+      if (!canTrackPointer()) pointer.active = false;
+    };
 
     const mutObs = new MutationObserver(updateColor);
     mutObs.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
 
-    window.addEventListener("mousemove", onMouseMove);
+    window.addEventListener("mousemove", onMouseMove, { passive: true });
     window.addEventListener("mouseleave", onMouseLeave);
-    window.addEventListener("touchstart", onTouchStart, { passive: false });
-    window.addEventListener("touchmove", onTouchMove, { passive: false });
-    window.addEventListener("touchend", onTouchEnd);
-    window.addEventListener("resize", onResize);
+    window.addEventListener("resize", onResize, { passive: true });
+    finePointer.addEventListener("change", onPointerChange);
 
     updateColor();
     init();
@@ -162,10 +174,8 @@ export default function ParticleField() {
       mutObs.disconnect();
       window.removeEventListener("mousemove", onMouseMove);
       window.removeEventListener("mouseleave", onMouseLeave);
-      window.removeEventListener("touchstart", onTouchStart);
-      window.removeEventListener("touchmove", onTouchMove);
-      window.removeEventListener("touchend", onTouchEnd);
       window.removeEventListener("resize", onResize);
+      finePointer.removeEventListener("change", onPointerChange);
     };
   }, []);
 
@@ -173,6 +183,7 @@ export default function ParticleField() {
     <canvas
       ref={canvasRef}
       className="fixed inset-0 pointer-events-none"
+      aria-hidden
       style={{ zIndex: 1 }}
     />
   );
