@@ -5,15 +5,19 @@ import { useEffect, useRef, useState } from "react";
 import ParticleField from "@/components/ParticleField";
 import CopyEmailButton from "@/components/CopyEmailButton";
 import {
+  caseStudies,
   experience,
   focusAreas,
   impactAreas,
   navSections,
-  projects,
   site,
   socials,
   stack,
 } from "@/lib/content";
+
+function revealSection(el: Element) {
+  el.classList.add("section-revealed");
+}
 
 export default function Home() {
   const [isDark, setIsDark] = useState(false);
@@ -36,39 +40,50 @@ export default function Home() {
   }, [isDark, themeReady]);
 
   useEffect(() => {
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduceMotion) {
+      document.documentElement.classList.add("reveal-ready");
+      sectionsRef.current.forEach((section) => {
+        if (section) revealSection(section);
+      });
+    }
+
     const scrollspy = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
           if (entry.isIntersecting) setActiveSection(entry.target.id);
         });
       },
-      { threshold: 0.28, rootMargin: "0px 0px -22% 0px" }
+      { threshold: 0.2, rootMargin: "0px 0px -20% 0px" }
     );
 
+    // Trigger early so content is fully opaque before it sits mid-viewport
     const reveal = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
             reveal.unobserve(entry.target);
-            requestAnimationFrame(() => {
-              entry.target.classList.add("section-revealed");
-            });
+            revealSection(entry.target);
           }
         });
       },
-      { threshold: 0.08, rootMargin: "0px 0px -4% 0px" }
+      { threshold: 0.01, rootMargin: "0px 0px 12% 0px" }
     );
 
-    // Hero should animate on first paint
     const intro = sectionsRef.current[0];
-    if (intro) {
-      requestAnimationFrame(() => intro.classList.add("section-revealed"));
-    }
+    if (intro) revealSection(intro);
 
     sectionsRef.current.forEach((section) => {
-      if (section) {
-        scrollspy.observe(section);
-        if (section.id !== "intro") reveal.observe(section);
+      if (!section) return;
+      scrollspy.observe(section);
+      if (section.id === "intro") return;
+
+      const rect = section.getBoundingClientRect();
+      const alreadyVisible = rect.top < window.innerHeight * 0.92;
+      if (alreadyVisible) {
+        revealSection(section);
+      } else {
+        reveal.observe(section);
       }
     });
 
@@ -134,25 +149,25 @@ export default function Home() {
               <div className="space-y-4">
                 <p
                   className="reveal-el font-mono text-xs uppercase tracking-[0.22em] text-muted-foreground"
-                  style={{ animationDelay: "0ms" }}
+                  style={{ transitionDelay: "0ms" }}
                 >
                   Portfolio / {new Date().getFullYear()}
                 </p>
 
                 <h1 className="text-[2.75rem] font-light leading-[1.05] tracking-tight sm:text-6xl lg:text-7xl">
                   <span className="inline-block overflow-hidden align-bottom">
-                    <span className="reveal-word" style={{ animationDelay: "60ms" }}>
+                    <span className="reveal-word" style={{ transitionDelay: "60ms" }}>
                       Jhon
                     </span>
                   </span>{" "}
                   <span className="text-muted-foreground">
                     <span className="inline-block overflow-hidden align-bottom">
-                      <span className="reveal-word" style={{ animationDelay: "140ms" }}>
+                      <span className="reveal-word" style={{ transitionDelay: "140ms" }}>
                         Freiman
                       </span>
                     </span>{" "}
                     <span className="inline-block overflow-hidden align-bottom">
-                      <span className="reveal-word" style={{ animationDelay: "220ms" }}>
+                      <span className="reveal-word" style={{ transitionDelay: "220ms" }}>
                         Arias
                       </span>
                     </span>
@@ -161,7 +176,7 @@ export default function Home() {
 
                 <p
                   className="reveal-el text-lg text-foreground/90 sm:text-xl"
-                  style={{ animationDelay: "300ms" }}
+                  style={{ transitionDelay: "300ms" }}
                 >
                   {site.role}
                   <span className="text-muted-foreground"> · {site.tagline}</span>
@@ -170,14 +185,14 @@ export default function Home() {
 
               <p
                 className="reveal-el max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg"
-                style={{ animationDelay: "380ms" }}
+                style={{ transitionDelay: "380ms" }}
               >
                 {site.valueProp}
               </p>
 
               <div
                 className="reveal-el flex flex-col gap-4 sm:flex-row sm:items-center"
-                style={{ animationDelay: "460ms" }}
+                style={{ transitionDelay: "460ms" }}
               >
                 <div className="flex flex-wrap items-center gap-3">
                   <CopyEmailButton />
@@ -200,7 +215,7 @@ export default function Home() {
 
               <div
                 className="reveal-el flex flex-col gap-2 text-sm text-muted-foreground sm:flex-row sm:items-center sm:gap-5"
-                style={{ animationDelay: "540ms" }}
+                style={{ transitionDelay: "540ms" }}
               >
                 <div className="flex items-center gap-2">
                   <span className="availability-dot inline-block h-2 w-2 rounded-full bg-emerald-500/90" />
@@ -213,7 +228,7 @@ export default function Home() {
             <aside className="flex flex-col justify-end gap-6 lg:col-span-5">
               <div
                 className="reveal-el surface-card rounded-2xl p-5 sm:p-6"
-                style={{ animationDelay: "280ms" }}
+                style={{ transitionDelay: "280ms" }}
               >
                 <div className="mb-4 font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
                   Currently
@@ -236,7 +251,7 @@ export default function Home() {
 
               <div
                 className="reveal-el space-y-3"
-                style={{ animationDelay: "400ms" }}
+                style={{ transitionDelay: "400ms" }}
               >
                 <div className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
                   Snapshot
@@ -246,7 +261,7 @@ export default function Home() {
                     <span
                       key={item}
                       className="reveal-el rounded-full border border-hairline bg-card/60 px-3 py-1.5 text-xs text-muted-foreground transition-colors duration-300 hover:border-highlight/35 hover:text-foreground"
-                      style={{ animationDelay: `${460 + i * 50}ms` }}
+                      style={{ transitionDelay: `${460 + i * 50}ms` }}
                     >
                       {item}
                     </span>
@@ -276,7 +291,7 @@ export default function Home() {
                     <span className="reveal-word">Selected</span>
                   </span>{" "}
                   <span className="inline-block overflow-hidden align-bottom">
-                    <span className="reveal-word" style={{ animationDelay: "80ms" }}>
+                    <span className="reveal-word" style={{ transitionDelay: "80ms" }}>
                       path
                     </span>
                   </span>
@@ -284,7 +299,7 @@ export default function Home() {
               </div>
               <div
                 className="reveal-el font-mono text-xs text-muted-foreground"
-                style={{ animationDelay: "120ms" }}
+                style={{ transitionDelay: "120ms" }}
               >
                 2021 — 2026
               </div>
@@ -295,7 +310,7 @@ export default function Home() {
                 <article
                   key={`${job.period}-${job.role}`}
                   className="group reveal-el grid gap-4 border-b border-hairline py-7 transition-colors duration-500 last:border-b-0 sm:gap-6 sm:py-9 lg:grid-cols-12"
-                  style={{ animationDelay: `${160 + index * 90}ms` }}
+                  style={{ transitionDelay: `${40 + index * 35}ms` }}
                 >
                   <div className="lg:col-span-3">
                     <time className="font-mono text-sm text-muted-foreground transition-colors duration-500 group-hover:text-highlight">
@@ -340,7 +355,7 @@ export default function Home() {
           </div>
         </section>
 
-        {/* ── PROJECTS ──────────────────────────────────────── */}
+        {/* ── SELECTED PROJECTS / CASE STUDIES ──────────────── */}
         <section
           id="projects"
           ref={(el) => {
@@ -351,76 +366,132 @@ export default function Home() {
           <div className="space-y-10 sm:space-y-14">
             <div className="space-y-3">
               <p className="reveal-el font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
-                Open source
+                Case studies
               </p>
               <h2 className="text-3xl font-light tracking-tight sm:text-4xl">
                 <span className="inline-block overflow-hidden align-bottom">
                   <span className="reveal-word">Selected</span>
                 </span>{" "}
                 <span className="inline-block overflow-hidden align-bottom">
-                  <span className="reveal-word" style={{ animationDelay: "80ms" }}>
+                  <span className="reveal-word" style={{ transitionDelay: "60ms" }}>
                     projects
                   </span>
                 </span>
               </h2>
               <p
                 className="reveal-el max-w-2xl text-muted-foreground"
-                style={{ animationDelay: "120ms" }}
+                style={{ transitionDelay: "90ms" }}
               >
-                Public side projects and experiments — real repos, no vanity metrics.
+                A few recent platforms and systems — public where possible, private where required.
               </p>
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-2">
-              {projects.map((project, i) => (
-                <a
-                  key={project.name}
-                  href={project.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="surface-card reveal-el group block rounded-2xl p-5 sm:p-6"
-                  style={{ animationDelay: `${160 + i * 80}ms` }}
-                >
-                  <div className="mb-4 flex items-start justify-between gap-3">
-                    <h3 className="text-lg font-medium tracking-tight">{project.name}</h3>
-                    <span
-                      aria-hidden
-                      className="text-muted-foreground transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-highlight"
-                    >
-                      ↗
-                    </span>
-                  </div>
-                  <p className="mb-5 text-sm leading-relaxed text-muted-foreground">
-                    {project.description}
-                  </p>
-                  <div className="flex flex-wrap gap-2">
-                    {project.stack.map((item) => (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5">
+              {caseStudies.map((study, i) => {
+                const cardClass =
+                  "surface-card reveal-el group flex h-full flex-col rounded-2xl p-5 sm:p-6";
+                const body = (
+                  <>
+                    <div className="mb-4 flex items-start justify-between gap-3">
                       <span
-                        key={item}
-                        className="font-mono text-[11px] text-muted-foreground"
+                        className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.12em] ${
+                          study.badgeTone === "live"
+                            ? "border-highlight/30 bg-highlight/8 text-highlight"
+                            : "border-hairline bg-muted/40 text-muted-foreground"
+                        }`}
                       >
-                        {item}
+                        {study.badgeTone === "private" ? (
+                          <svg
+                            className="h-3 w-3 shrink-0 opacity-80"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            aria-hidden
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              d="M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6l7-3z"
+                            />
+                          </svg>
+                        ) : (
+                          <span
+                            className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500"
+                            aria-hidden
+                          />
+                        )}
+                        {study.badge}
                       </span>
-                    ))}
+                      {study.url ? (
+                        <span
+                          aria-hidden
+                          className="text-muted-foreground transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-highlight"
+                        >
+                          ↗
+                        </span>
+                      ) : null}
+                    </div>
+
+                    <h3 className="text-lg font-medium tracking-tight sm:text-xl">
+                      {study.title}
+                    </h3>
+                    <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] text-muted-foreground">
+                      <span>{study.timeframe}</span>
+                      <span aria-hidden>·</span>
+                      <span>{study.role}</span>
+                    </div>
+                    <p className="mt-4 flex-1 text-sm leading-relaxed text-muted-foreground">
+                      {study.description}
+                    </p>
+                    <div className="mt-5 flex flex-wrap gap-2">
+                      {study.tags.map((tag) => (
+                        <span
+                          key={tag}
+                          className="rounded-md border border-hairline px-2 py-1 font-mono text-[11px] text-muted-foreground"
+                        >
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
+                  </>
+                );
+
+                return study.url ? (
+                  <a
+                    key={study.title}
+                    href={study.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={cardClass}
+                    style={{ transitionDelay: `${100 + i * 50}ms` }}
+                  >
+                    {body}
+                  </a>
+                ) : (
+                  <div
+                    key={study.title}
+                    className={cardClass}
+                    style={{ transitionDelay: `${100 + i * 50}ms` }}
+                  >
+                    {body}
                   </div>
-                </a>
-              ))}
+                );
+              })}
             </div>
 
             <p
               className="reveal-el text-sm text-muted-foreground"
-              style={{ animationDelay: "480ms" }}
+              style={{ transitionDelay: "280ms" }}
             >
-              Also keeps a personal{" "}
               <a
-                href="https://github.com/Jhonarias13/nvim-lua"
+                href="https://github.com/Jhonarias13"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="link-underline text-foreground/80"
               >
-                Neovim config
-              </a>{" "}
-              — small craft notes for everyday building.
+                More public code and experiments on GitHub
+              </a>
             </p>
           </div>
         </section>
@@ -443,14 +514,14 @@ export default function Home() {
                   <span className="reveal-word">Stack</span>
                 </span>{" "}
                 <span className="inline-block overflow-hidden align-bottom">
-                  <span className="reveal-word" style={{ animationDelay: "80ms" }}>
+                  <span className="reveal-word" style={{ transitionDelay: "80ms" }}>
                     & impact
                   </span>
                 </span>
               </h2>
               <p
                 className="reveal-el text-muted-foreground"
-                style={{ animationDelay: "120ms" }}
+                style={{ transitionDelay: "120ms" }}
               >
                 Bridges business needs, UX, and engineering execution — with a
                 product-owner lens when the work calls for it.
@@ -463,7 +534,7 @@ export default function Home() {
                   <div
                     key={group}
                     className="reveal-el space-y-3"
-                    style={{ animationDelay: `${160 + i * 70}ms` }}
+                    style={{ transitionDelay: `${160 + i * 70}ms` }}
                   >
                     <h3 className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
                       {group}
@@ -484,7 +555,7 @@ export default function Home() {
 
               <div
                 className="reveal-el space-y-4 border-t border-hairline pt-8"
-                style={{ animationDelay: "520ms" }}
+                style={{ transitionDelay: "520ms" }}
               >
                 <h3 className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
                   Impact areas
@@ -527,7 +598,7 @@ export default function Home() {
                     <span className="reveal-word">Let&apos;s</span>
                   </span>{" "}
                   <span className="inline-block overflow-hidden align-bottom">
-                    <span className="reveal-word" style={{ animationDelay: "80ms" }}>
+                    <span className="reveal-word" style={{ transitionDelay: "80ms" }}>
                       connect
                     </span>
                   </span>
@@ -536,7 +607,7 @@ export default function Home() {
 
               <p
                 className="reveal-el max-w-md text-lg leading-relaxed text-muted-foreground"
-                style={{ animationDelay: "140ms" }}
+                style={{ transitionDelay: "140ms" }}
               >
                 Open to thoughtful collaborations around AI systems, product
                 platforms, and automation — especially where engineering and
@@ -547,7 +618,7 @@ export default function Home() {
                 <Link
                   href={`mailto:${site.email}`}
                   className="group reveal-el flex items-center gap-3 text-foreground"
-                  style={{ animationDelay: "220ms" }}
+                  style={{ transitionDelay: "220ms" }}
                 >
                   <span className="link-underline text-base sm:text-lg">{site.email}</span>
                   <span
@@ -562,7 +633,7 @@ export default function Home() {
                   target="_blank"
                   rel="noopener noreferrer"
                   className="group reveal-el flex items-center gap-3 text-foreground"
-                  style={{ animationDelay: "300ms" }}
+                  style={{ transitionDelay: "300ms" }}
                 >
                   <span className="link-underline text-base sm:text-lg">
                     Let&apos;s talk: {site.phoneDisplay}
@@ -580,7 +651,7 @@ export default function Home() {
             <div className="space-y-5">
               <div
                 className="reveal-el font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground"
-                style={{ animationDelay: "100ms" }}
+                style={{ transitionDelay: "100ms" }}
               >
                 Elsewhere
               </div>
@@ -592,7 +663,7 @@ export default function Home() {
                     target="_blank"
                     rel="noopener noreferrer"
                     className="surface-card reveal-el group rounded-xl p-4"
-                    style={{ animationDelay: `${180 + i * 70}ms` }}
+                    style={{ transitionDelay: `${180 + i * 70}ms` }}
                   >
                     <div className="text-foreground transition-colors duration-300 group-hover:text-highlight">
                       {social.name}

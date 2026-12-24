@@ -86,34 +86,50 @@ export const experience = [
   },
 ] as const;
 
-export const projects = [
+export const caseStudies = [
   {
-    name: "discord-ai-note-taker",
+    title: "Pharmarket AI — Platform & Cloud Architecture",
+    badge: "Live · B2B & B2C",
+    badgeTone: "live" as const,
+    url: "https://pharmarket.co",
+    timeframe: "2021 — Present",
+    role: "CTO & Technical Lead",
     description:
-      "Discord bot that records voice meetings, transcribes them, and posts structured AI summaries — participants, topics, and action items.",
-    url: "https://github.com/Jhonarias13/discord-ai-note-taker",
-    stack: ["OpenAI", "Discord", "Node.js"],
+      "Pharmaceutical B2B and B2C e-commerce platform, SSR web and API architecture, AWS cloud infrastructure, security governance, and high-traffic SEO/domain architecture.",
+    tags: ["Next.js", "Node.js", "MongoDB", "AWS"],
   },
   {
-    name: "WhatsLinks",
+    title: "Pharmarket AI — ERP, Workflows & AI Assistant",
+    badge: "Internal system",
+    badgeTone: "private" as const,
+    url: null,
+    timeframe: "2025 — 2026",
+    role: "CTO & Technical Lead",
     description:
-      "Lightweight Swift iOS app to start WhatsApp conversations without saving contacts.",
-    url: "https://github.com/Jhonarias13/WhatsLinks",
-    stack: ["Swift", "iOS"],
+      "Multi-company Odoo 19 Enterprise migration with custom modules and automated operational workflows, an AI-powered WhatsApp customer assistant, and internal MCP tooling for observability.",
+    tags: ["Odoo", "AI Agents", "MCP", "WhatsApp", "Automation"],
   },
   {
-    name: "NotifyMEN",
+    title: "Social Listening, Sentiment AI & MCP Platform",
+    badge: "Client project · Private",
+    badgeTone: "private" as const,
+    url: null,
+    timeframe: "2025 — 2026",
+    role: "Full-Stack & AI Engineer",
     description:
-      "Telegram notification automation built in JavaScript.",
-    url: "https://github.com/Jhonarias13/NotifyMEN",
-    stack: ["JavaScript", "Telegram"],
+      "Real-time social media monitoring and sentiment classification pipelines, AI-assisted goal planning, anomaly alerting, a production MCP server for conversational analytics, Meta and X API integrations, and PostgreSQL/Supabase Row-Level Security (RLS) performance tuning.",
+    tags: ["TypeScript", "Supabase", "PostgreSQL", "MCP", "AI Agents"],
   },
   {
-    name: "SCADA_Project_UTS",
+    title: "Community Engagement App & Real-Time Notifications",
+    badge: "Client project · Private",
+    badgeTone: "private" as const,
+    url: null,
+    timeframe: "2025 — 2026",
+    role: "Full-Stack & AI Engineer",
     description:
-      "Industrial SCADA thesis project combining C# with Arduino/C++.",
-    url: "https://github.com/Jhonarias13/SCADA_Project_UTS",
-    stack: ["C#", "Arduino", "C++"],
+      "Cross-platform web and mobile community participation experience integrated with an analytics backend, deep-linked iOS push notifications, and strict database security policies.",
+    tags: ["Mobile", "iOS", "Supabase", "RLS", "TypeScript"],
   },
 ] as const;
 

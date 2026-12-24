@@ -121,27 +121,7 @@
   }
 }
 
-/* ── Scroll reveal ───────────────────────────────────────── */
-@keyframes reveal-up {
-  from {
-    opacity: 0;
-    transform: translateY(28px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes reveal-word-up {
-  from {
-    transform: translateY(110%);
-  }
-  to {
-    transform: translateY(0);
-  }
-}
-
+/* ── Scroll reveal (CSS transitions settle at opacity: 1) ── */
 @keyframes soft-pulse {
   0%,
   100% {
@@ -156,19 +136,33 @@
 
 .reveal-el {
   opacity: 0;
+  transform: translateY(12px);
+  transition:
+    opacity 0.32s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.32s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .reveal-word {
   display: inline-block;
   transform: translateY(110%);
+  transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.section-revealed .reveal-el {
-  animation: reveal-up 0.75s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+.section-revealed .reveal-el,
+.reveal-ready .reveal-el {
+  opacity: 1;
+  transform: translateY(0);
 }
 
-.section-revealed .reveal-word {
-  animation: reveal-word-up 0.75s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+.section-revealed .reveal-word,
+.reveal-ready .reveal-word {
+  transform: translateY(0);
+}
+
+/* Above-the-fold / hero: show immediately, no washed-out mid-fade */
+#intro.section-revealed .reveal-el,
+#intro.section-revealed .reveal-word {
+  transition-duration: 0.28s;
 }
 
 .availability-dot {
@@ -209,21 +203,19 @@
     scroll-behavior: auto;
   }
 
-  .reveal-el {
-    opacity: 1;
-    animation: none !important;
-  }
-
-  .reveal-word {
-    transform: none;
-    animation: none !important;
-  }
-
+  .reveal-el,
   .section-revealed .reveal-el,
-  .section-revealed .reveal-word {
-    opacity: 1;
-    transform: none;
-    animation: none !important;
+  .reveal-ready .reveal-el {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+
+  .reveal-word,
+  .section-revealed .reveal-word,
+  .reveal-ready .reveal-word {
+    transform: none !important;
+    transition: none !important;
   }
 
   .availability-dot,
