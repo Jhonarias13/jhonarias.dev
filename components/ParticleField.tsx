@@ -15,6 +15,13 @@ export default function ParticleField() {
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
+
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    if (reduceMotion.matches) {
+      canvas.style.display = "none";
+      return;
+    }
+
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
@@ -24,10 +31,10 @@ export default function ParticleField() {
     let particleColor = "255,255,255";
 
     const pointer = { x: -9999, y: -9999, active: false };
-    const RADIUS = 180;
-    const REPULSION = 55;
-    const CELL_W = 28;
-    const CELL_H = 36;
+    const RADIUS = 160;
+    const REPULSION = 48;
+    const CELL_W = 34;
+    const CELL_H = 42;
 
     function updateColor() {
       particleColor = document.documentElement.classList.contains("dark")
